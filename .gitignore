@@ -5,6 +5,5 @@ __pycache__/
 *.xlsx
 *.json
 .DS_Store
-
 *.pyc
 .venv/

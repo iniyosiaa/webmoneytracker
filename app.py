@@ -1,7 +1,8 @@
 import streamlit as st
-from auth.login import require_login, logout
+from auth.login import render_login, logout
 from database.sheets_repository import SheetsRepository
 from services.finance import FinanceService
+from components.layout import inject_styles, render_sidebar
 from pages.dashboard import render_dashboard
 from pages.transactions import render_transactions
 from pages.wallets import render_wallets
@@ -10,48 +11,43 @@ from pages.budgets import render_budgets
 from pages.goals import render_goals
 from pages.settings import render_settings
 
-st.set_page_config(page_title="VIREMONT | Finance", page_icon="💠", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(
+    page_title="VIREMONT | Finance",
+    page_icon="◈",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+inject_styles()
 
-def load_css():
-    css_path = "assets/styles.css"
-    try:
-        with open(css_path, "r", encoding="utf-8") as f:
-            st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
-    except OSError:
-        pass
-
-load_css()
-require_login()
+if not render_login():
+    st.stop()
 
 @st.cache_resource
 def get_repository():
     return SheetsRepository.from_streamlit_secrets()
 
-repo = get_repository()
-service = FinanceService(repo)
-
-with st.sidebar:
-    st.markdown("# 💠 VIREMONT")
-    st.caption("PERSONAL FINANCE MANAGEMENT")
-    st.divider()
-    page = st.radio(
-        "NAVIGATION",
-        ["Dashboard", "Transactions", "Wallets", "Analytics", "Budgets", "Saving Goals", "Settings"],
-        label_visibility="collapsed",
+try:
+    repo = get_repository()
+    service = FinanceService(repo)
+    service.initialize()
+except Exception as exc:
+    st.error("Koneksi Google Sheets belum berhasil.")
+    st.markdown(
+        "Periksa `spreadsheet_id`, akses **Editor** untuk email service account, "
+        "serta konfigurasi Google Sheets API di Streamlit Secrets."
     )
-    st.divider()
-    st.caption(f"Signed in as **{st.session_state.get('username', 'Owner')}**")
-    if st.button("Log out", use_container_width=True):
-        logout()
-        st.rerun()
+    with st.expander("Detail error teknis"):
+        st.code(f"{type(exc).__name__}: {exc}")
+    st.stop()
 
+page = render_sidebar()
 routes = {
-    "Dashboard": render_dashboard,
+    "Overview": render_dashboard,
     "Transactions": render_transactions,
     "Wallets": render_wallets,
     "Analytics": render_analytics,
     "Budgets": render_budgets,
-    "Saving Goals": render_goals,
+    "Savings goals": render_goals,
     "Settings": render_settings,
 }
-routes[page](service)
+routes.get(page, render_dashboard)(service)

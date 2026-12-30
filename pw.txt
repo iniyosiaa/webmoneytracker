@@ -1,0 +1,7 @@
+username = "Nelson"
+password_hash = "$argon2id$v=19$m=65536,t=3,p=4$T4RwT2+SECZN6FvH90TWlQ$9XsHdop/DXjU2jupSJTeTwKOxY2HHH96cdtcDl88y0I"
+totp_secret = "KNCYWJDBDSW6J2LP7VRV4ESVPR7EI3EQ"
+session_ttl_minutes = 30
+\nAdd the TOTP secret manually to your authenticator app using this provisioning URI:
+otpauth://totp/VIREMONT:Nelson?secret=KNCYWJDBDSW6J2LP7VRV4ESVPR7EI3EQ&issuer=VIREMONT
+\nIMPORTANT: Do not share this output, commit it, or store it in the repository.

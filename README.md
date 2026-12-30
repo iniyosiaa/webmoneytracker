@@ -82,3 +82,13 @@ On first launch, open Settings and click **Initialize / verify Google Sheets wor
 - Use a dedicated Google service account with access only to this spreadsheet. Rotate its key if exposed.
 - For stronger internet-facing protection, put the app behind Cloudflare Access or another identity-aware access gateway. Keep 2FA enabled in VIREMONT too.
 - Do not store real financial data until you have tested setup, backup, and recovery with sample data.
+
+
+## Merged V2 interface and authentication
+
+This build keeps the original finance service and Google Sheets schema, including
+transaction editing/voiding, wallet creation, goal contributions, and audit logs.
+It applies the refreshed V2 interface, interactive dashboard/analytics charts,
+and a two-stage sign-in flow: username/password first, then a six-digit TOTP code.
+
+Keep `.streamlit/secrets.toml` private and do not commit service-account JSON files.

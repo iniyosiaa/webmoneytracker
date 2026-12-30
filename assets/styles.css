@@ -1,0 +1,9 @@
+:root { color-scheme: dark; }
+.stApp { background: #0b1220; color: #e8edf7; }
+[data-testid="stSidebar"] { background: #101a2c; border-right: 1px solid #24334d; }
+h1,h2,h3 { color: #f4f7fc; letter-spacing: -0.025em; }
+div[data-testid="stMetric"] { background: #121f33; border: 1px solid #263955; padding: 16px; border-radius: 14px; }
+.stButton button, .stDownloadButton button, .stFormSubmitButton button { border-radius: 10px; font-weight: 600; }
+.login-wrap { text-align:center; padding-top: 4vh; }
+.login-wrap .brand { font-size: 2rem; font-weight: 800; letter-spacing: .08em; color:#dce8ff; }
+.login-wrap .sub { font-size: .72rem; letter-spacing: .22em; color:#8da4c5; margin-top: .35rem; }

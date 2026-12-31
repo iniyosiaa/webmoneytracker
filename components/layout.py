@@ -12,30 +12,29 @@ def inject_styles():
 
 
 def render_sidebar():
-    """Render the app navigation as a top bar instead of a sidebar."""
+    """Render the single, persistent VIREMONT navigation in Streamlit's sidebar."""
     pages = [
         "Overview", "Transactions", "Wallets",
         "Analytics", "Budgets", "Savings goals", "Settings"
     ]
-    left, right = st.columns([5.8, 1.0], vertical_alignment="center")
-    with left:
+    with st.sidebar:
         st.markdown(
-            '<div class="top-brand">VIREMONT <span>◈</span>'
-            '<small>PERSONAL FINANCE</small></div>',
+            '<div class="side-brand">VIREMONT <span>◈</span></div>'
+            '<div class="side-status">PERSONAL FINANCE</div>',
             unsafe_allow_html=True,
         )
+        st.divider()
         page = st.radio(
             "Workspace navigation",
             pages,
-            horizontal=True,
-            label_visibility="collapsed",
+            index=0,
             key="workspace_page",
+            label_visibility="collapsed",
         )
-    with right:
-        st.markdown("<div style='height: .55rem'></div>", unsafe_allow_html=True)
-        if st.button("Sign out", use_container_width=True):
+        st.divider()
+        st.caption(f"Signed in as **{st.session_state.get('username', 'owner')}**")
+        if st.button("Sign out", use_container_width=True, type="secondary"):
             logout()
-    st.divider()
     return page
 
 

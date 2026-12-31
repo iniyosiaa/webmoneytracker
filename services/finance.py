@@ -40,6 +40,9 @@ class FinanceService:
 
     def add_transaction(self, typ, wallet, amount, category="", description="", to_wallet="", actor="owner"):
         amount = float(amount)
+        typ = str(typ).lower().strip()
+        if typ not in ("income", "expense", "transfer"):
+            raise ValueError("Unsupported transaction type.")
         if amount <= 0:
             raise ValueError("Amount must be greater than zero.")
         names = {w["name"] for w in self.wallets()}
@@ -58,6 +61,7 @@ class FinanceService:
         return txid
 
     def void_transaction(self, txid, actor="owner"):
+        """Soft-void a ledger entry; never physically delete financial history."""
         with _WRITE_LOCK:
             found = self.repo.find_row("Transactions", "id", txid)
             if not found:
@@ -69,56 +73,111 @@ class FinanceService:
                 raise ValueError("Transaction is already void.")
             data["status"] = "void"
             self.repo.update_record("Transactions", row_number, [data.get(h, "") for h in headers])
-            self._audit(actor, "VOID", "transaction", txid, "Transaction voided")
+            self._audit(actor, "VOID", "transaction", txid, "Transaction voided; original row retained")
 
     def edit_transaction(self, txid, typ, wallet, amount, category="", description="", to_wallet="", actor="owner"):
         amount = float(amount)
+        typ = str(typ).lower().strip()
+        if typ not in ("income", "expense", "transfer"):
+            raise ValueError("Unsupported transaction type.")
         if amount <= 0:
             raise ValueError("Amount must be greater than zero.")
-        found = self.repo.find_row("Transactions", "id", txid)
-        if not found:
-            raise ValueError("Transaction not found.")
-        row_number, row = found
-        headers = self.repo.worksheet("Transactions").row_values(1)
-        old = dict(zip(headers, row))
-        if str(old.get("status", "active")).lower() == "void":
-            raise ValueError("Voided transactions cannot be edited.")
-        names = {w["name"] for w in self.wallets()}
-        if wallet not in names or (typ == "transfer" and (to_wallet not in names or wallet == to_wallet)):
-            raise ValueError("Invalid wallet selection.")
-        # Remove the old transaction's effect before validating the replacement.
-        balances = self.balances()
-        old_amount = float(old.get("amount") or 0)
-        old_type = str(old.get("type", "")).lower()
-        old_wallet = str(old.get("wallet", ""))
-        old_to = str(old.get("to_wallet", ""))
-        if old_type == "income": balances[old_wallet] = balances.get(old_wallet, 0) - old_amount
-        elif old_type == "expense": balances[old_wallet] = balances.get(old_wallet, 0) + old_amount
-        elif old_type == "transfer":
-            balances[old_wallet] = balances.get(old_wallet, 0) + old_amount
-            balances[old_to] = balances.get(old_to, 0) - old_amount
-        if typ in ("expense", "transfer") and balances.get(wallet, 0) < amount:
-            raise ValueError("Insufficient balance for the edited transaction.")
-        old.update({"type": typ, "wallet": wallet, "to_wallet": to_wallet, "amount": amount,
-                    "category": category, "description": description})
-        self.repo.update_record("Transactions", row_number, [old.get(h, "") for h in headers])
-        self._audit(actor, "EDIT", "transaction", txid, f"Updated to {typ} {amount} {wallet}")
+        with _WRITE_LOCK:
+            found = self.repo.find_row("Transactions", "id", txid)
+            if not found:
+                raise ValueError("Transaction not found.")
+            row_number, row = found
+            headers = self.repo.worksheet("Transactions").row_values(1)
+            old = dict(zip(headers, row))
+            if str(old.get("status", "active")).lower() == "void":
+                raise ValueError("Voided transactions cannot be edited.")
+            names = {w["name"] for w in self.wallets()}
+            if wallet not in names:
+                raise ValueError("Selected wallet does not exist.")
+            if typ == "transfer" and (to_wallet not in names or wallet == to_wallet):
+                raise ValueError("Transfer destination must be a different existing wallet.")
+
+            balances = self.balances()
+            old_amount = float(old.get("amount") or 0)
+            old_type = str(old.get("type", "")).lower()
+            old_wallet = str(old.get("wallet", ""))
+            old_to = str(old.get("to_wallet", ""))
+            if old_type == "income":
+                balances[old_wallet] = balances.get(old_wallet, 0) - old_amount
+            elif old_type == "expense":
+                balances[old_wallet] = balances.get(old_wallet, 0) + old_amount
+            elif old_type == "transfer":
+                balances[old_wallet] = balances.get(old_wallet, 0) + old_amount
+                balances[old_to] = balances.get(old_to, 0) - old_amount
+            if typ in ("expense", "transfer") and balances.get(wallet, 0) < amount:
+                raise ValueError("Insufficient balance for the edited transaction.")
+
+            old.update({"type": typ, "wallet": wallet, "to_wallet": to_wallet if typ == "transfer" else "",
+                        "amount": amount, "category": category, "description": description})
+            self.repo.update_record("Transactions", row_number, [old.get(h, "") for h in headers])
+            self._audit(actor, "EDIT", "transaction", txid, f"Updated to {typ} {amount} {wallet}")
 
     def contribute_to_goal(self, goal_id, amount, actor="owner"):
         amount = float(amount)
         if amount <= 0:
             raise ValueError("Contribution must be greater than zero.")
-        found = self.repo.find_row("Goals", "goal_id", goal_id)
-        if not found:
-            raise ValueError("Goal not found.")
-        row_number, row = found
-        headers = self.repo.worksheet("Goals").row_values(1)
-        goal = dict(zip(headers, row))
-        goal["saved_amount"] = float(goal.get("saved_amount") or 0) + amount
-        if goal["saved_amount"] >= float(goal.get("target_amount") or 0):
-            goal["status"] = "completed"
-        self.repo.update_record("Goals", row_number, [goal.get(h, "") for h in headers])
-        self._audit(actor, "CONTRIBUTE", "goal", goal_id, f"Added {amount}")
+        with _WRITE_LOCK:
+            found = self.repo.find_row("Goals", "goal_id", goal_id)
+            if not found:
+                raise ValueError("Goal not found.")
+            row_number, row = found
+            headers = self.repo.worksheet("Goals").row_values(1)
+            goal = dict(zip(headers, row))
+            if str(goal.get("status", "active")).lower() in ("deleted", "archived"):
+                raise ValueError("Archived goals cannot receive contributions.")
+            goal["saved_amount"] = float(goal.get("saved_amount") or 0) + amount
+            if goal["saved_amount"] >= float(goal.get("target_amount") or 0):
+                goal["status"] = "completed"
+            else:
+                goal["status"] = "active"
+            self.repo.update_record("Goals", row_number, [goal.get(h, "") for h in headers])
+            self._audit(actor, "CONTRIBUTE", "goal", goal_id, f"Added {amount}")
+
+    def edit_goal(self, goal_id, name, target, deadline, actor="owner"):
+        name = str(name).strip()
+        target = float(target)
+        if not name or target <= 0:
+            raise ValueError("Goal name and positive target are required.")
+        with _WRITE_LOCK:
+            found = self.repo.find_row("Goals", "goal_id", goal_id)
+            if not found:
+                raise ValueError("Goal not found.")
+            row_number, row = found
+            headers = self.repo.worksheet("Goals").row_values(1)
+            goal = dict(zip(headers, row))
+            if str(goal.get("status", "active")).lower() in ("deleted", "archived"):
+                raise ValueError("Archived goals cannot be edited.")
+            saved = float(goal.get("saved_amount") or 0)
+            if target < saved:
+                raise ValueError("Target cannot be lower than the amount already saved.")
+            goal.update({
+                "name": name,
+                "target_amount": target,
+                "deadline": str(deadline),
+                "status": "completed" if saved >= target else "active",
+            })
+            self.repo.update_record("Goals", row_number, [goal.get(h, "") for h in headers])
+            self._audit(actor, "EDIT", "goal", goal_id, f"Updated goal: {name}; target {target}")
+
+    def delete_goal(self, goal_id, actor="owner"):
+        """Archive a goal instead of deleting its financial history."""
+        with _WRITE_LOCK:
+            found = self.repo.find_row("Goals", "goal_id", goal_id)
+            if not found:
+                raise ValueError("Goal not found.")
+            row_number, row = found
+            headers = self.repo.worksheet("Goals").row_values(1)
+            goal = dict(zip(headers, row))
+            if str(goal.get("status", "")).lower() in ("deleted", "archived"):
+                raise ValueError("Goal is already archived.")
+            goal["status"] = "archived"
+            self.repo.update_record("Goals", row_number, [goal.get(h, "") for h in headers])
+            self._audit(actor, "ARCHIVE", "goal", goal_id, f"Archived goal: {goal.get('name', '')}")
 
     def add_wallet(self, name, opening_balance=0, actor="owner"):
         name = name.strip()

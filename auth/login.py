@@ -45,15 +45,15 @@ def render_login() -> bool:
         <style>
         [data-testid="stSidebar"] {display:none !important;}
         [data-testid="collapsedControl"] {display:none !important;}
-        [data-testid="stHeader"] {background:transparent;}
+        [data-testid="stHeader"] {display:none !important;}\n        [data-testid="stToolbar"] {display:none !important;}\n        [data-testid="stDecoration"] {display:none !important;}\n        .stAppViewContainer > .main {padding-top:0 !important;}
         .block-container {
             max-width: 1040px !important;
-            padding-top: 4vh !important;
+            padding-top: 1.5rem !important;
             padding-bottom: 2rem !important;
         }
         .login-panel {
             max-width: 470px;
-            margin: 3vh auto 0 auto;
+            margin: 1.5rem auto 0 auto;
             padding: 2rem 2.1rem 1.55rem;
             background: #17253a;
             border: 1px solid rgba(200,173,115,.24);

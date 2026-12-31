@@ -102,3 +102,15 @@ also performed once per Streamlit process instead of on every app rerun. This
 reduces duplicate reads and helps avoid Sheets API HTTP 429 read-per-minute
 quota errors. A cold start still performs schema checks; if the Google quota is
 already exhausted, wait for the quota window to reset before retrying.
+
+
+## V4 interface and safety updates
+- Uses one native sidebar selector; page modules live in `views/` so Streamlit does not auto-register them as a second navigation menu.
+- Login screen hides the Streamlit header/toolbar strip and uses a compact top layout.
+- Savings goals support edit and archive. Archive is a soft-delete: the row and audit trail remain in Google Sheets.
+- Transaction void requires a review step and explicit confirmation. Voided ledger entries remain stored and are excluded from balances.
+- Goal edits cannot lower a target below the amount already saved.
+- Repository record parsing pads short rows to the header width to avoid missing-key edge cases.
+
+## Data integrity note
+Google Sheets is not a transactional database. The in-process write lock prevents overlapping writes inside one running app process, but it does not coordinate multiple app instances or external spreadsheet edits. For a personal single-user dashboard this reduces accidental conflicts; it is not a multi-user transaction guarantee. Keep a periodic copy of the spreadsheet as a recovery point.

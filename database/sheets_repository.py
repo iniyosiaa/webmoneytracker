@@ -95,7 +95,7 @@ class SheetsRepository:
             return []
         headers = values[0]
         return [
-            dict(zip(headers, row))
+            dict(zip(headers, row + [""] * max(0, len(headers) - len(row))))
             for row in values[1:]
             if any(str(cell).strip() for cell in row)
         ]

@@ -3,13 +3,13 @@ from auth.login import render_login, logout
 from database.sheets_repository import SheetsRepository
 from services.finance import FinanceService
 from components.layout import inject_styles, render_sidebar
-from pages.dashboard import render_dashboard
-from pages.transactions import render_transactions
-from pages.wallets import render_wallets
-from pages.analytics import render_analytics
-from pages.budgets import render_budgets
-from pages.goals import render_goals
-from pages.settings import render_settings
+from views.dashboard import render_dashboard
+from views.transactions import render_transactions
+from views.wallets import render_wallets
+from views.analytics import render_analytics
+from views.budgets import render_budgets
+from views.goals import render_goals
+from views.settings import render_settings
 
 st.set_page_config(
     page_title="VIREMONT | Finance",

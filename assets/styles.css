@@ -54,3 +54,9 @@ hr { border-color:rgba(200,173,115,.13); }
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
     color: #9ba8b8;
 }
+
+
+/* Keep only VIREMONT branded sidebar navigation. */
+[data-testid="stSidebarNav"], [data-testid="stSidebarNavItems"] { display:none !important; }
+[data-testid="stSidebar"] [data-testid="stSidebarContent"] { padding-top:1.15rem; }
+[data-testid="stSidebar"] .side-brand { margin-top:.25rem; }

@@ -1,5 +1,6 @@
 import json
 import time
+from threading import RLock
 import gspread
 from google.oauth2.service_account import Credentials
 from gspread.exceptions import WorksheetNotFound
@@ -40,26 +41,26 @@ class SheetsRepository:
         self.spreadsheet = spreadsheet
         self.cache_ttl = cache_ttl
         self._read_cache = {}
+        self._cache_lock = RLock()
 
     def _invalidate(self, name=None):
-        if name is None:
-            self._read_cache.clear()
-        else:
-            self._read_cache.pop(name, None)
+        with self._cache_lock:
+            if name is None:
+                self._read_cache.clear()
+            else:
+                self._read_cache.pop(name, None)
 
     def _values(self, name, force_refresh=False):
-        now = time.monotonic()
-        cached = self._read_cache.get(name)
-        if (
-            not force_refresh
-            and cached is not None
-            and now - cached["created_at"] < self.cache_ttl
-        ):
-            return cached["values"]
-
-        values = self.worksheet(name).get_all_values()
-        self._read_cache[name] = {"created_at": now, "values": values}
-        return values
+        # Hold the lock through the fetch so concurrent reruns do not duplicate reads.
+        with self._cache_lock:
+            now = time.monotonic()
+            cached = self._read_cache.get(name)
+            if (not force_refresh and cached is not None
+                    and now - cached["created_at"] < self.cache_ttl):
+                return cached["values"]
+            values = self.worksheet(name).get_all_values()
+            self._read_cache[name] = {"created_at": now, "values": values}
+            return values
 
     @classmethod
     def from_streamlit_secrets(cls):
@@ -82,8 +83,16 @@ class SheetsRepository:
                 ws.append_row(headers, value_input_option="RAW")
             else:
                 ws = self.worksheet(name)
-                if not ws.get_all_values():
+                values = ws.get_all_values()
+                if not values:
                     ws.append_row(headers, value_input_option="RAW")
+                elif values[0][:len(headers)] != headers:
+                    raise ValueError(
+                        f"Worksheet '{name}' has an unexpected header layout. "
+                        f"Expected the columns: {', '.join(headers)}. "
+                        "Back up the workbook before changing its schema."
+                    )
+        self._invalidate()
         if len(self.worksheet("Wallets").get_all_values()) == 1:
             self.worksheet("Wallets").append_rows(DEFAULT_WALLETS, value_input_option="USER_ENTERED")
         if len(self.worksheet("Categories").get_all_values()) == 1:

@@ -1,6 +1,8 @@
 from datetime import datetime
 from uuid import uuid4
 from threading import RLock
+import math
+import re
 import pandas as pd
 
 _WRITE_LOCK = RLock()
@@ -40,6 +42,8 @@ class FinanceService:
 
     def add_transaction(self, typ, wallet, amount, category="", description="", to_wallet="", actor="owner"):
         amount = float(amount)
+        if not math.isfinite(amount):
+            raise ValueError("Amount must be a valid finite number.")
         typ = str(typ).lower().strip()
         if typ not in ("income", "expense", "transfer"):
             raise ValueError("Unsupported transaction type.")
@@ -77,6 +81,8 @@ class FinanceService:
 
     def edit_transaction(self, txid, typ, wallet, amount, category="", description="", to_wallet="", actor="owner"):
         amount = float(amount)
+        if not math.isfinite(amount):
+            raise ValueError("Amount must be a valid finite number.")
         typ = str(typ).lower().strip()
         if typ not in ("income", "expense", "transfer"):
             raise ValueError("Unsupported transaction type.")
@@ -119,8 +125,8 @@ class FinanceService:
 
     def contribute_to_goal(self, goal_id, amount, actor="owner"):
         amount = float(amount)
-        if amount <= 0:
-            raise ValueError("Contribution must be greater than zero.")
+        if not math.isfinite(amount) or amount <= 0:
+            raise ValueError("Contribution must be a positive finite amount.")
         with _WRITE_LOCK:
             found = self.repo.find_row("Goals", "goal_id", goal_id)
             if not found:
@@ -141,7 +147,7 @@ class FinanceService:
     def edit_goal(self, goal_id, name, target, deadline, actor="owner"):
         name = str(name).strip()
         target = float(target)
-        if not name or target <= 0:
+        if not name or not math.isfinite(target) or target <= 0:
             raise ValueError("Goal name and positive target are required.")
         with _WRITE_LOCK:
             found = self.repo.find_row("Goals", "goal_id", goal_id)
@@ -180,9 +186,12 @@ class FinanceService:
             self._audit(actor, "ARCHIVE", "goal", goal_id, f"Archived goal: {goal.get('name', '')}")
 
     def add_wallet(self, name, opening_balance=0, actor="owner"):
-        name = name.strip()
+        name = str(name).strip()
+        opening_balance = float(opening_balance)
         if not name:
             raise ValueError("Wallet name is required.")
+        if not math.isfinite(opening_balance) or opening_balance < 0:
+            raise ValueError("Opening balance must be a non-negative finite amount.")
         if any(w["name"].lower() == name.lower() for w in self.wallets()):
             raise ValueError("Wallet already exists.")
         wid = str(uuid4())
@@ -190,11 +199,51 @@ class FinanceService:
         self._audit(actor, "CREATE", "wallet", wid, name)
 
     def add_budget(self, month, category, limit_amount, actor="owner"):
-        if float(limit_amount) <= 0:
-            raise ValueError("Budget must be greater than zero.")
-        bid = str(uuid4())
-        self.repo.append("Budgets", [bid, month, category, float(limit_amount), True])
-        self._audit(actor, "CREATE", "budget", bid, f"{month} / {category}")
+        month = str(month).strip()
+        category = str(category).strip()
+        amount = float(limit_amount)
+        if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
+            raise ValueError("Month must use YYYY-MM format.")
+        if not category or not math.isfinite(amount) or amount <= 0:
+            raise ValueError("A category and positive budget amount are required.")
+        with _WRITE_LOCK:
+            for row in self.repo.records("Budgets"):
+                if str(row.get("month")) == month and str(row.get("category", "")).casefold() == category.casefold() and str(row.get("is_active", "TRUE")).upper() not in ("FALSE", "0"):
+                    raise ValueError("An active budget already exists for this category and month.")
+            bid = str(uuid4())
+            self.repo.append("Budgets", [bid, month, category, amount, True])
+            self._audit(actor, "CREATE", "budget", bid, f"{month} / {category}")
+
+    def edit_budget(self, budget_id, limit_amount, actor="owner"):
+        amount = float(limit_amount)
+        if not math.isfinite(amount) or amount <= 0:
+            raise ValueError("Budget must be a positive finite amount.")
+        with _WRITE_LOCK:
+            found = self.repo.find_row("Budgets", "budget_id", budget_id)
+            if not found:
+                raise ValueError("Budget not found.")
+            row_number, row = found
+            headers = self.repo.worksheet("Budgets").row_values(1)
+            data = dict(zip(headers, row))
+            if str(data.get("is_active", "TRUE")).upper() in ("FALSE", "0"):
+                raise ValueError("Archived budgets cannot be edited.")
+            data["limit_amount"] = amount
+            self.repo.update_record("Budgets", row_number, [data.get(h, "") for h in headers])
+            self._audit(actor, "EDIT", "budget", budget_id, f"Updated limit to {amount}")
+
+    def archive_budget(self, budget_id, actor="owner"):
+        with _WRITE_LOCK:
+            found = self.repo.find_row("Budgets", "budget_id", budget_id)
+            if not found:
+                raise ValueError("Budget not found.")
+            row_number, row = found
+            headers = self.repo.worksheet("Budgets").row_values(1)
+            data = dict(zip(headers, row))
+            if str(data.get("is_active", "TRUE")).upper() in ("FALSE", "0"):
+                raise ValueError("Budget is already archived.")
+            data["is_active"] = False
+            self.repo.update_record("Budgets", row_number, [data.get(h, "") for h in headers])
+            self._audit(actor, "ARCHIVE", "budget", budget_id, f"Archived budget {data.get('category', '')} / {data.get('month', '')}")
 
     def add_goal(self, name, target, deadline, actor="owner"):
         if not name.strip() or float(target) <= 0:

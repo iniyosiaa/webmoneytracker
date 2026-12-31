@@ -41,19 +41,16 @@ def render_login() -> bool:
 
     # A real Streamlit container prevents the empty block caused by split HTML wrappers.
     st.markdown("""<style>
-    [data-testid="stSidebar"], [data-testid="collapsedControl"], [data-testid="stHeader"],
-    [data-testid="stToolbar"], [data-testid="stDecoration"] {display:none !important;}
+    [data-testid="stSidebar"], [data-testid="collapsedControl"], [data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"] {display:none !important;}
     [data-testid="stAppViewContainer"] > .main {padding-top:0 !important;}
-    .block-container {max-width:1040px !important; padding-top:3.2rem !important; padding-bottom:2rem !important;}
-    .st-key-login_panel {max-width:470px; margin:0 auto; padding:1.8rem 2.1rem 1.35rem;
-      background:#17253a; border:1px solid rgba(200,173,115,.24); border-radius:20px;
-      box-shadow:0 18px 55px rgba(0,0,0,.22);}
-    .login-brand {text-align:center; color:#f2f0e9; font-family:Manrope,sans-serif; font-size:1.15rem;
-      font-weight:800; letter-spacing:.17em; margin-bottom:.35rem;}
+    .block-container {max-width:1040px !important; padding-top:2.4rem !important; padding-bottom:2rem !important;}
+    .st-key-login_panel {max-width:470px; margin:0 auto; padding:0 1rem 1rem;}
+    .login-brand {text-align:center; color:#f2f0e9; font-family:Manrope,sans-serif; font-size:1.2rem; font-weight:800; letter-spacing:.17em; margin:0 0 .45rem;}
     .login-brand span {color:#c8ad73;}
-    .login-subtitle {text-align:center; color:#9ba8b8; font-size:.88rem; margin-bottom:1.25rem;}
+    .login-subtitle {text-align:center; color:#9ba8b8; font-size:.88rem; margin-bottom:1.2rem;}
     .login-secure {color:#91a29b; font-size:.72rem; text-align:center; margin-top:1.1rem;}
-    .st-key-login_panel [data-testid="stForm"] {border:0; padding:0; background:transparent;}
+    .st-key-login_panel [data-testid="stForm"] {border:1px solid rgba(200,173,115,.24); border-radius:18px; padding:1.4rem; background:#17253a; box-shadow:0 18px 55px rgba(0,0,0,.22);}
+    @media(max-width:600px){.block-container{padding-top:1.2rem!important}.st-key-login_panel [data-testid="stForm"]{padding:1rem}}
     </style>""", unsafe_allow_html=True)
 
     _attempt_state(); cfg = _auth_config()

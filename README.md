@@ -92,3 +92,13 @@ It applies the refreshed V2 interface, interactive dashboard/analytics charts,
 and a two-stage sign-in flow: username/password first, then a six-digit TOTP code.
 
 Keep `.streamlit/secrets.toml` private and do not commit service-account JSON files.
+
+
+## Google Sheets read-request optimization
+
+The repository now caches worksheet reads in the shared Streamlit resource for
+20 seconds. Writes invalidate the affected worksheet cache. Workbook setup is
+also performed once per Streamlit process instead of on every app rerun. This
+reduces duplicate reads and helps avoid Sheets API HTTP 429 read-per-minute
+quota errors. A cold start still performs schema checks; if the Google quota is
+already exhausted, wait for the quota window to reset before retrying.

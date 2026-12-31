@@ -23,13 +23,15 @@ if not render_login():
     st.stop()
 
 @st.cache_resource
-def get_repository():
-    return SheetsRepository.from_streamlit_secrets()
-
-try:
-    repo = get_repository()
+def get_service():
+    # Workbook schema setup runs once per Streamlit process, not on every rerun.
+    repo = SheetsRepository.from_streamlit_secrets()
     service = FinanceService(repo)
     service.initialize()
+    return service
+
+try:
+    service = get_service()
 except Exception as exc:
     st.error("Koneksi Google Sheets belum berhasil.")
     st.markdown(

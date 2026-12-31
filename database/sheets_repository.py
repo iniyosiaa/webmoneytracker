@@ -1,4 +1,5 @@
 import json
+import time
 import gspread
 from google.oauth2.service_account import Credentials
 from gspread.exceptions import WorksheetNotFound
@@ -35,8 +36,30 @@ DEFAULT_CATEGORIES = [
 ]
 
 class SheetsRepository:
-    def __init__(self, spreadsheet):
+    def __init__(self, spreadsheet, cache_ttl=20):
         self.spreadsheet = spreadsheet
+        self.cache_ttl = cache_ttl
+        self._read_cache = {}
+
+    def _invalidate(self, name=None):
+        if name is None:
+            self._read_cache.clear()
+        else:
+            self._read_cache.pop(name, None)
+
+    def _values(self, name, force_refresh=False):
+        now = time.monotonic()
+        cached = self._read_cache.get(name)
+        if (
+            not force_refresh
+            and cached is not None
+            and now - cached["created_at"] < self.cache_ttl
+        ):
+            return cached["values"]
+
+        values = self.worksheet(name).get_all_values()
+        self._read_cache[name] = {"created_at": now, "values": values}
+        return values
 
     @classmethod
     def from_streamlit_secrets(cls):
@@ -66,19 +89,31 @@ class SheetsRepository:
         if len(self.worksheet("Categories").get_all_values()) == 1:
             self.worksheet("Categories").append_rows(DEFAULT_CATEGORIES, value_input_option="USER_ENTERED")
 
-    def records(self, name):
-        values = self.worksheet(name).get_all_records()
-        return values
+    def records(self, name, force_refresh=False):
+        values = self._values(name, force_refresh=force_refresh)
+        if not values:
+            return []
+        headers = values[0]
+        return [
+            dict(zip(headers, row))
+            for row in values[1:]
+            if any(str(cell).strip() for cell in row)
+        ]
 
     def append(self, name, row):
         self.worksheet(name).append_row(row, value_input_option="USER_ENTERED")
+        self._invalidate(name)
 
     def update_record(self, name, row_number, row):
-        self.worksheet(name).update(f"A{row_number}:{chr(64 + len(row))}{row_number}", [row], value_input_option="USER_ENTERED")
+        self.worksheet(name).update(
+            f"A{row_number}:{chr(64 + len(row))}{row_number}",
+            [row],
+            value_input_option="USER_ENTERED",
+        )
+        self._invalidate(name)
 
     def find_row(self, name, key_column, key_value):
-        ws = self.worksheet(name)
-        values = ws.get_all_values()
+        values = self._values(name)
         if not values:
             return None
         try:

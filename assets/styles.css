@@ -34,3 +34,39 @@ html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
 .stTextInput input,.stNumberInput input,.stDateInput input,.stSelectbox div[data-baseweb="select"] { background:#101b2b; border-color:#34465e; border-radius:9px; color:#f2f0e9; }
 [data-testid="stDataFrame"] { border:1px solid rgba(200,173,115,.13); border-radius:12px; overflow:hidden; }
 hr { border-color:rgba(200,173,115,.13); }
+
+
+/* Compact top navigation */
+.top-brand {
+    display:flex;
+    align-items:baseline;
+    gap:.35rem;
+    color:#f2f0e9;
+    font-family:Manrope,sans-serif;
+    font-size:1.05rem;
+    font-weight:800;
+    letter-spacing:.13em;
+    white-space:nowrap;
+    padding:.35rem 0 .6rem;
+}
+.top-brand span { color:#c8ad73; }
+.top-brand small {
+    color:#8796a8;
+    font-family:'DM Sans',sans-serif;
+    font-size:.58rem;
+    font-weight:700;
+    letter-spacing:.12em;
+    margin-left:.55rem;
+}
+[data-testid="stRadio"] > div {
+    gap:.25rem;
+    flex-wrap:wrap;
+}
+[data-testid="stRadio"] label {
+    border-radius:9px;
+    padding:.25rem .5rem;
+}
+@media (max-width: 900px) {
+    .block-container { padding-top:1.2rem !important; }
+    .top-brand small { display:none; }
+}

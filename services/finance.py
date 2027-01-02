@@ -531,8 +531,25 @@ class FinanceService:
         if df.empty:
             return df
         df["amount"] = pd.to_numeric(df["amount"], errors="coerce").fillna(0)
-        df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce")
-        # Normalize offset-aware timestamps to local wall time for consistent date filters.
-        if getattr(df["timestamp"].dt, "tz", None) is not None:
-            df["timestamp"] = df["timestamp"].dt.tz_localize(None)
+        # Parse each value independently because Sheets may contain a mixture of
+        # ISO timestamps with offsets and older timestamps without timezone data.
+        # Naive values are treated as Asia/Jakarta; aware values are converted to it.
+        def normalize_timestamp(value):
+            if value is None or (isinstance(value, float) and math.isnan(value)):
+                return pd.NaT
+            try:
+                stamp = pd.Timestamp(value)
+                if pd.isna(stamp):
+                    return pd.NaT
+                if stamp.tzinfo is None:
+                    stamp = stamp.tz_localize(_LOCAL_TZ)
+                else:
+                    stamp = stamp.tz_convert(_LOCAL_TZ)
+                return stamp.tz_localize(None)
+            except (TypeError, ValueError, OverflowError):
+                return pd.NaT
+
+        df["timestamp"] = pd.to_datetime(
+            df["timestamp"].map(normalize_timestamp), errors="coerce"
+        )
         return df

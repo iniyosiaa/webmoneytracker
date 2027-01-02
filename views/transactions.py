@@ -33,12 +33,23 @@ def render_transactions(service):
     with f1: types=st.multiselect("Type",sorted(df.type.dropna().unique().tolist()))
     with f2: search=st.text_input("Search",placeholder="Description, category, wallet…")
     with f3: wallet_filter=st.selectbox("Wallet",["All wallets"]+wallets)
+    date_col1,date_col2=st.columns(2)
+    valid_dates=df.timestamp.dropna()
+    with date_col1: date_from=st.date_input("From date", value=valid_dates.min().date() if not valid_dates.empty else __import__('datetime').date.today(), key="tx_from")
+    with date_col2: date_to=st.date_input("To date", value=valid_dates.max().date() if not valid_dates.empty else __import__('datetime').date.today(), key="tx_to")
     filtered=df.copy()
     if types: filtered=filtered[filtered.type.isin(types)]
     if wallet_filter!="All wallets": filtered=filtered[(filtered.wallet==wallet_filter)|(filtered.to_wallet==wallet_filter)]
     if search: filtered=filtered[filtered.astype(str).apply(lambda col:col.str.contains(search,case=False,na=False)).any(axis=1)]
+    if date_from > date_to:
+        st.error("From date must not be after To date."); return
+    filtered=filtered[filtered.timestamp.notna() & (filtered.timestamp.dt.date >= date_from) & (filtered.timestamp.dt.date <= date_to)]
     st.caption(f"Showing {len(filtered)} of {len(df)} active transactions")
     display=filtered.sort_values("timestamp",ascending=False).copy()
+    page_size=25
+    pages=max(1,(len(display)+page_size-1)//page_size)
+    page_no=st.number_input("Page",min_value=1,max_value=pages,value=1,step=1,key="tx_page")
+    display=display.iloc[(int(page_no)-1)*page_size:int(page_no)*page_size]
     display["timestamp"]=display.timestamp.dt.strftime("%d %b %Y · %H:%M")
     display["amount"]=display.amount.map(money)
     display=display.rename(columns={"timestamp":"Date","type":"Type","wallet":"Wallet","to_wallet":"To wallet","amount":"Amount","category":"Category","description":"Description","id":"Transaction ID"})

@@ -17,6 +17,12 @@ HEADERS = {
     "Goals": ["goal_id", "name", "target_amount", "saved_amount", "deadline", "status"],
     "Settings": ["key", "value"],
     "AuditLogs": ["id", "timestamp", "actor", "action", "entity", "entity_id", "details"],
+    "RecurringTransactions": ["recurring_id", "type", "wallet", "to_wallet", "amount", "category", "description", "frequency", "next_run", "status", "created_at"],
+    "GoalContributions": ["contribution_id", "goal_id", "amount", "timestamp", "note", "created_by"],
+    "Assets": ["asset_id", "name", "category", "current_value", "acquired_date", "notes", "is_active"],
+    "Liabilities": ["liability_id", "name", "category", "outstanding_amount", "due_date", "notes", "is_active"],
+    "Reconciliation": ["reconciliation_id", "wallet", "statement_balance", "ledger_balance", "difference", "checked_at", "note"],
+    "FinancialSnapshots": ["snapshot_id", "snapshot_date", "total_balance", "total_assets", "total_liabilities", "net_worth", "income", "expense"],
 }
 DEFAULT_WALLETS = [
     ["cash", "Cash", 0, "IDR", True],

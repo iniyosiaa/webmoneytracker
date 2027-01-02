@@ -10,8 +10,12 @@ from views.analytics import render_analytics
 from views.budgets import render_budgets
 from views.goals import render_goals
 from views.settings import render_settings
+from views.insights import render_insights
+from views.recurring import render_recurring
+from views.assets import render_assets
+from views.reconciliation import render_reconciliation
 
-st.set_page_config(page_title="VIREMONT | Personal Finance",page_icon="◈",layout="wide",initial_sidebar_state="expanded",menu_items={"About":"VIREMONT — Personal Finance Workspace"})
+st.set_page_config(page_title="VIREMONT V6 | Personal Finance OS",page_icon="◈",layout="wide",initial_sidebar_state="expanded",menu_items={"About":"VIREMONT V6 — Personal Finance Operating System"})
 inject_styles()
 if not render_login(): st.stop()
 
@@ -30,5 +34,5 @@ except Exception as exc:
     st.stop()
 
 page=render_sidebar()
-routes={"Overview":render_dashboard,"Transactions":render_transactions,"Wallets":render_wallets,"Analytics":render_analytics,"Budgets":render_budgets,"Savings goals":render_goals,"Settings":render_settings}
+routes={"Overview":render_dashboard,"Transactions":render_transactions,"Wallets":render_wallets,"Analytics":render_analytics,"Financial intelligence":render_insights,"Budgets":render_budgets,"Savings goals":render_goals,"Recurring":render_recurring,"Assets & liabilities":render_assets,"Reconciliation":render_reconciliation,"Settings":render_settings}
 routes.get(page,render_dashboard)(service)

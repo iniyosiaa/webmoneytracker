@@ -1,5 +1,6 @@
 import streamlit as st
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from components.layout import page_header, section_header, money
 
 
@@ -9,7 +10,7 @@ def render_goals(service):
         with st.form("goal_create_form",clear_on_submit=True):
             name=st.text_input("Goal name",max_chars=100,placeholder="e.g. New laptop")
             target=st.number_input("Target amount (IDR)",min_value=1,step=100000)
-            deadline=st.date_input("Target date",value=date.today())
+            deadline=st.date_input("Target date",value=datetime.now(ZoneInfo("Asia/Jakarta")).date())
             if st.form_submit_button("Create goal",use_container_width=True):
                 try: service.add_goal(name,target,deadline.isoformat(),st.session_state.username); st.success("Goal created."); st.rerun()
                 except Exception as exc: st.error(str(exc))
@@ -29,7 +30,14 @@ def render_goals(service):
             with h1: st.markdown(f"### {goal.get('name','Untitled goal')}"); st.caption(f"Deadline · {goal.get('deadline') or 'Not set'} · {str(goal.get('status','active')).title()}")
             with h2: st.metric("Progress",f"{pct*100:.1f}%")
             st.progress(pct); st.caption(f"{money(saved)} saved of {money(target)}")
-            st.caption("Goal contributions track progress only; they do not move money between wallets.")
+            st.caption("Goal contributions track progress only; they do not move money between wallets. Record a separate expense/transfer if funds actually move.")
+            contributions = [x for x in service.repo.records("GoalContributions") if str(x.get("goal_id")) == gid]
+            if contributions:
+                with st.expander(f"Contribution history · {len(contributions)} entries"):
+                    import pandas as pd
+                    history = pd.DataFrame(contributions[::-1])
+                    if "amount" in history: history["amount"] = history["amount"].map(money)
+                    st.dataframe(history, use_container_width=True, hide_index=True)
             if str(goal.get("status","active")).lower()!="completed":
                 with st.form(f"contribute_{gid}"):
                     amount=st.number_input("Add contribution (IDR)",min_value=1,step=10000,key=f"contribution_{gid}")
@@ -41,7 +49,7 @@ def render_goals(service):
                     new_name=st.text_input("Goal name",value=str(goal.get("name","")),key=f"goal_name_{gid}")
                     new_target=st.number_input("Target amount",min_value=1,value=max(1,int(target)),step=10000,key=f"goal_target_{gid}")
                     try: default_date=date.fromisoformat(str(goal.get("deadline","")))
-                    except ValueError: default_date=date.today()
+                    except ValueError: default_date=datetime.now(ZoneInfo("Asia/Jakarta")).date()
                     new_deadline=st.date_input("Deadline",value=default_date,key=f"goal_deadline_{gid}")
                     if st.form_submit_button("Save goal changes"):
                         try: service.edit_goal(gid,new_name,new_target,new_deadline.isoformat(),st.session_state.username); st.success("Goal updated."); st.rerun()

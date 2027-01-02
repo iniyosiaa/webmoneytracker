@@ -2,8 +2,9 @@ import streamlit as st
 from auth.login import logout
 
 NAV_GROUPS = {
-    "WORKSPACE": ["Overview", "Transactions", "Wallets", "Analytics"],
-    "MANAGEMENT": ["Budgets", "Savings goals"],
+    "WORKSPACE": ["Overview", "Transactions", "Wallets", "Analytics", "Financial intelligence"],
+    "PLANNING": ["Budgets", "Savings goals", "Recurring"],
+    "BALANCE SHEET": ["Assets & liabilities", "Reconciliation"],
     "SYSTEM": ["Settings"],
 }
 
@@ -24,7 +25,7 @@ def render_sidebar():
         for group, pages in NAV_GROUPS.items():
             st.markdown(f'<div class="nav-group-label">{group}</div>', unsafe_allow_html=True)
             for page in pages:
-                icon = {"Overview":"◫", "Transactions":"↔", "Wallets":"▣", "Analytics":"▥", "Budgets":"◎", "Savings goals":"◇", "Settings":"⚙"}.get(page, "·")
+                icon = {"Overview":"◫", "Transactions":"↔", "Wallets":"▣", "Analytics":"▥", "Budgets":"◎", "Savings goals":"◇", "Settings":"⚙", "Financial intelligence":"✧", "Recurring":"↻", "Assets & liabilities":"▤", "Reconciliation":"✓"}.get(page, "·")
                 if st.button(f"{icon}   {page}", key=f"nav_{page}", use_container_width=True, type="primary" if current == page else "secondary"):
                     st.session_state.workspace_page = page
                     st.rerun()

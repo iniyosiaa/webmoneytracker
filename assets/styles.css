@@ -33,3 +33,21 @@ hr{border-color:var(--line)}
 @media(max-width:640px){.block-container{padding:.9rem .75rem 1.5rem}.page-title{font-size:1.65rem}.page-subtitle{font-size:.82rem;margin-bottom:1.1rem}.metric-value{font-size:1.25rem}.metric-card{padding:.8rem;min-height:100px}.wallet-card{padding:.9rem;min-height:105px}.stDataFrame{font-size:.78rem}}
 [data-testid="stSidebar"] [class*="st-key-sidebar_signout"] button{color:#f0a5a5!important;border-color:rgba(229,140,140,.18)!important}
 [data-testid="stSidebar"] [class*="st-key-sidebar_signout"] button:hover{background:rgba(180,70,70,.13)!important;color:#ffd0d0!important}
+
+/* V6 responsive workspace refinements */
+[data-testid="stMetric"]{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:.75rem .9rem}
+[data-testid="stMetricLabel"]{color:#a9b6c6!important}
+[data-testid="stMetricValue"]{font-family:Manrope,sans-serif;color:var(--text)!important;overflow-wrap:anywhere}
+[data-testid="stForm"]{border-color:var(--line)!important;border-radius:14px!important}
+[data-testid="stDataFrame"]{max-width:100%;}
+.stTabs [data-baseweb="tab-list"]{gap:.35rem;flex-wrap:wrap}
+.stTabs [data-baseweb="tab"]{background:#17283d;border-radius:9px;padding:.5rem .8rem}
+@media(max-width:760px){
+  [data-testid="stSidebar"]{min-width:0!important;width:min(86vw,310px)!important}
+  .block-container{padding:.8rem .7rem 1.4rem!important}
+  .metric-card,.wallet-card{min-height:0!important;padding:.8rem!important}
+  .metric-value,.wallet-amount{font-size:1.15rem!important}
+  [data-testid="stDataFrame"]{font-size:.72rem}
+  [data-testid="stHorizontalBlock"]{gap:.55rem!important}
+  .stButton>button,.stFormSubmitButton>button,.stDownloadButton>button{min-height:2.8rem}
+}
